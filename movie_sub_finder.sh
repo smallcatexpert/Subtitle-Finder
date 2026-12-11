@@ -1,26 +1,34 @@
 #!/bin/bash
 set -euo pipefail
 
-# Set to false to actually delete
 DRY_RUN=true
 MEDIA_DIR="/mnt/user/data/media/movies"
 
-find "$MEDIA_DIR" -type d | while read dir; do
-    # Get the main video file (assumes one per folder)
-    video=$(find "$dir" -maxdepth 1 -type f \( -iname "*.mkv" -o -iname "*.mp4" -o -iname "*.avi" \) | head -n 1)
-    [ -z "$video" ] && continue
-    vidbase=$(basename "$video")
-    vidname="${vidbase%.*}"
-    # Loop through subtitle files in that folder
-    find "$dir" -maxdepth 1 -type f \( -iname "*.srt" -o -iname "*.ass" -o -iname "*.sub" \) | while read sub; do
-        subbase=$(basename "$sub")
-        if [[ "$subbase" != "$vidname"* ]]; then
-            if [ "$DRY_RUN" = true ]; then
-                echo "[DRY RUN] Would delete: "$sub""
-            else
-                echo "Deleting: "$sub""
-                rm "$sub"
-            fi
-        fi
-    done
+# Give relative paths an explicit prefix so find treats them as paths.
+case "$MEDIA_DIR" in
+    "") printf 'MEDIA_DIR must name a directory.\n' >&2; exit 1 ;;
+    /*) ;;
+    *) MEDIA_DIR="./$MEDIA_DIR" ;;
+esac
+
+find "$MEDIA_DIR" -type d -print0 | while IFS= read -r -d '' dir; do
+    # Use the first supported video in each folder.
+    find "$dir" -maxdepth 1 -type f \( -iname "*.mkv" -o -iname "*.mp4" -o -iname "*.avi" \) -print0 -quit | {
+        IFS= read -r -d '' video || exit 0
+        vidbase="${video##*/}"
+        vidname="${vidbase%.*}"
+
+        find "$dir" -maxdepth 1 -type f \( -iname "*.srt" -o -iname "*.ass" -o -iname "*.sub" \) -print0 |
+            while IFS= read -r -d '' sub; do
+                subbase="${sub##*/}"
+                if [[ "$subbase" != "$vidname"* ]]; then
+                    if [ "$DRY_RUN" = true ]; then
+                        printf '[DRY RUN] Would delete: %q\n' "$sub"
+                    else
+                        printf 'Deleting: %q\n' "$sub"
+                        rm -- "$sub"
+                    fi
+                fi
+            done
+    }
 done

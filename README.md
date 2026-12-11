@@ -1,4 +1,4 @@
-# Subtitle Finder
+# Subtitle Cleanup
 
 Two Bash scripts identify local subtitle files whose names no longer match the videos in the same folder. This can happen after Radarr or Sonarr replaces a video during an upgrade.
 
@@ -13,7 +13,7 @@ The defaults suit a [TRaSH Guides](https://trash-guides.info/) style media layou
 
 ## Preview and clean up
 
-1. Open the appropriate script, set `MEDIA_DIR`, and leave `DRY_RUN=true`. Use Bash 4 or later (`mapfile` is used by the TV script) and standard shell utilities including `find`, `head`, `basename`, and `rm`.
+1. Open the appropriate script, set `MEDIA_DIR`, and leave `DRY_RUN=true`. Run the scripts with Bash and standard utilities including `find` and `rm`.
 2. From the repository root, run the appropriate command and review each `[DRY RUN] Would delete:` line.
 
    ```bash
@@ -29,4 +29,8 @@ The defaults suit a [TRaSH Guides](https://trash-guides.info/) style media layou
 - Supported video extensions are `.mkv`, `.mp4`, and `.avi`. Supported subtitle extensions are `.srt`, `.ass`, and `.sub`. Extension detection is case-insensitive.
 - A subtitle is kept if its filename starts with the video's filename without the extension. The prefix check is case-sensitive. For example, `Movie.en.srt` is kept alongside `Movie.mkv`.
 - The movie script checks the first video it finds in each folder and assumes one video per folder. Review multi-version folders carefully before enabling deletion. The TV script checks against every supported video in the folder.
-- The scripts read paths line by line. If your library uses filenames containing backslashes, newlines, or leading or trailing whitespace, check the results carefully before enabling deletion.
+- Paths in the output use Bash escaping so filenames with spaces, backslashes, or newlines can be shown on one line.
+
+## License
+
+[MIT](LICENSE)
